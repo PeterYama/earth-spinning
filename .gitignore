@@ -1,0 +1,15 @@
+# Ignore specific files
+.env                # Local environment secrets/API keys
+secrets.txt         # Personal notes or passwords
+
+# Ignore all files with a specific extension
+*.log               # Application or system logs
+*.tmp               # Temporary files
+
+# Ignore entire directories (use a trailing slash)
+node_modules/       # External dependencies (Node.js)
+build/              # Compiled build output
+temp/               # Temporary working folders
+
+# Exceptions (Negation)
+!important.log      # Do NOT ignore this specific log file
