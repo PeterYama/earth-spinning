@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createEarthScene } from './pages/earth.js';
+import { createSolarSystemScene } from './pages/solar-system.js';
 
 const scene = new THREE.Scene();
 
@@ -8,7 +10,7 @@ camera.position.set(0, 1.5, 4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(1);
 document.body.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -27,38 +29,6 @@ const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.5, siz
 const stars = new THREE.Points(starsGeometry, starsMaterial);
 scene.add(stars);
 
-const textureLoader = new THREE.TextureLoader();
-const earthMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg');
-const earthSpecularMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_specular_2048.jpg');
-const earthNormalMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_normal_2048.jpg');
-const cloudMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_clouds_1024.png');
-
-const earthGroup = new THREE.Group();
-earthGroup.rotation.z = 23.4 * Math.PI / 180;
-scene.add(earthGroup);
-
-const earthGeometry = new THREE.SphereGeometry(1, 64, 64);
-const earthMaterial = new THREE.MeshPhongMaterial({
-  map: earthMap,
-  specularMap: earthSpecularMap,
-  specular: new THREE.Color(0x333333),
-  normalMap: earthNormalMap,
-  shininess: 5,
-});
-const earth = new THREE.Mesh(earthGeometry, earthMaterial);
-earthGroup.add(earth);
-
-const cloudGeometry = new THREE.SphereGeometry(1.005, 64, 64);
-const cloudMaterial = new THREE.MeshPhongMaterial({
-  map: cloudMap,
-  transparent: true,
-  opacity: 0.3,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false,
-});
-const clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
-earthGroup.add(clouds);
-
 const ambientLight = new THREE.AmbientLight(0x222244);
 scene.add(ambientLight);
 
@@ -76,10 +46,36 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function animate() {
+const pageFactories = { earth: createEarthScene, 'solar-system': createSolarSystemScene };
+let currentPage = null;
+
+function switchPage(name) {
+  if (currentPage) currentPage.dispose();
+  camera.position.set(0, name === 'solar-system' ? 3 : 1.5, name === 'solar-system' ? 6 : 4);
+  controls.target.set(0, 0, 0);
+  currentPage = pageFactories[name](scene);
+
+  document.querySelectorAll('nav button').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.page === name);
+  });
+}
+
+document.querySelectorAll('nav button').forEach((btn) => {
+  btn.addEventListener('click', () => switchPage(btn.dataset.page));
+});
+
+switchPage('earth');
+
+let lastTime = 0;
+const fps = 60;
+const interval = 1000 / fps;
+
+function animate(time) {
   requestAnimationFrame(animate);
-  earth.rotation.y += 0.002;
-  clouds.rotation.y += 0.0025;
+  const delta = time - lastTime;
+  if (delta < interval) return;
+  lastTime = time - (delta % interval);
+  if (currentPage) currentPage.update();
   controls.update();
   renderer.render(scene, camera);
 }
